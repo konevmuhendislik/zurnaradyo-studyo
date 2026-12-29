@@ -564,7 +564,13 @@
                 }
 
                 if (!response || !response.ok) {
-                    aiNameText.textContent = `Hoş geldin ${cleanName}! Stüdyomuza katıldığın için teşekkürler.`;
+                    let errMsg = response ? `HTTP ${response.status}` : 'Bağlantı yok';
+                    try {
+                        const errBody = await response.json();
+                        if (errBody?.error) errMsg += `: ${errBody.error}`;
+                        if (errBody?.detail) errMsg += ` (${errBody.detail})`;
+                    } catch (e) {}
+                    aiNameText.innerHTML = `<span class="text-amber-300">Hoş geldin ${cleanName}!</span> <span class="block text-[11px] text-rose-300/90 mt-1">AI Hatası: ${errMsg.replace(/</g, '&lt;')}</span>`;
                     return;
                 }
 
