@@ -51,15 +51,33 @@ export async function handler(event) {
         });
 
         if (!response.ok) {
+            let detail = '';
+            try {
+                const errJson = await response.json();
+                detail = errJson?.error?.message || '';
+            } catch (e) {}
+
             return {
                 statusCode: response.status,
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ error: 'Groq API yanıt vermedi.' })
+                body: JSON.stringify({
+                    error: 'Groq API yanıt vermedi.',
+                    status: response.status,
+                    detail
+                })
             };
         }
 
         const result = await response.json();
         const text = result?.choices?.[0]?.message?.content?.trim() || '';
+
+        if (!text) {
+            return {
+                statusCode: 502,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ error: 'Groq boş yanıt döndürdü.' })
+            };
+        }
 
         return {
             statusCode: 200,
@@ -70,7 +88,10 @@ export async function handler(event) {
         return {
             statusCode: 500,
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ error: 'İşlem sırasında bir hata oluştu.' })
+            body: JSON.stringify({
+                error: 'İşlem sırasında bir hata oluştu.',
+                detail: err?.message || 'Bilinmeyen hata'
+            })
         };
     }
 }
