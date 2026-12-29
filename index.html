@@ -1,0 +1,1118 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zurna Canlı Stüdyo — Konuk & Yayın Platformu</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- PeerJS -->
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        signature: ['"Dancing Script"', 'cursive'],
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'wave': 'wave 1.2s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        wave: {
+                            '0%, 100%': { transform: 'scaleY(0.4)', opacity: '0.6' },
+                            '50%': { transform: 'scaleY(1.2)', opacity: '1' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #6b150e;
+            background-image:
+                radial-gradient(circle at 50% 40%, rgba(218, 41, 28, 0.58) 0%, rgba(145, 25, 16, 0.72) 55%, rgba(45, 8, 5, 0.94) 100%),
+                radial-gradient(at 15% 15%, rgba(218, 41, 28, 0.35) 0px, transparent 50%),
+                radial-gradient(at 85% 85%, rgba(120, 22, 14, 0.45) 0px, transparent 55%),
+                repeating-linear-gradient(
+                    0deg,
+                    rgba(0, 0, 0, 0.04) 0px,
+                    rgba(0, 0, 0, 0.04) 1px,
+                    transparent 1px,
+                    transparent 3px
+                );
+            background-attachment: fixed;
+            min-height: 100vh;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Nostaljik ahşap radyo kasası dokusu */
+        .retro-radio-body {
+            background: linear-gradient(160deg, #3b2618 0%, #24160d 55%, #1a0f08 100%);
+            border: 3px solid #6b4423;
+            box-shadow:
+                inset 0 2px 10px rgba(255, 200, 120, 0.12),
+                inset 0 -8px 20px rgba(0, 0, 0, 0.65),
+                0 24px 60px rgba(0, 0, 0, 0.75);
+        }
+
+        /* Eski radyo hoparlör ızgarası */
+        .retro-grille {
+            background-image: repeating-linear-gradient(
+                0deg,
+                rgba(10, 6, 3, 0.65) 0px,
+                rgba(10, 6, 3, 0.65) 2px,
+                rgba(120, 80, 45, 0.18) 2px,
+                rgba(120, 80, 45, 0.18) 5px
+            );
+        }
+
+        /* Kehribar ışıklı frekans ekranı */
+        .retro-dial {
+            background: radial-gradient(circle at 50% 30%, #3d2810 0%, #1c1207 75%, #0e0903 100%);
+            border: 2px solid #8a5a2b;
+            box-shadow: inset 0 0 20px rgba(245, 158, 11, 0.2), 0 4px 12px rgba(0, 0, 0, 0.5);
+        }
+
+        /* İnce modern ızgara (grid) dokusu */
+        .bg-grid {
+            background-image:
+                linear-gradient(to right, rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+            background-size: 36px 36px;
+            mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, #000 30%, transparent 100%);
+            -webkit-mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, #000 30%, transparent 100%);
+        }
+
+        /* Yavaşça süzülen arka plan ışık küreleri */
+        @keyframes float-orb {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(25px, -20px) scale(1.06); }
+            66% { transform: translate(-20px, 15px) scale(0.96); }
+        }
+        .animate-orb {
+            animation: float-orb 16s ease-in-out infinite;
+        }
+        .animate-orb-delayed {
+            animation: float-orb 20s ease-in-out infinite reverse;
+        }
+        
+        /* Özel Dalga Animasyonu Gecikmeleri */
+        .wave-bar:nth-child(1) { animation-delay: 0.0s; }
+        .wave-bar:nth-child(2) { animation-delay: 0.15s; }
+        .wave-bar:nth-child(3) { animation-delay: 0.3s; }
+        .wave-bar:nth-child(4) { animation-delay: 0.15s; }
+        .wave-bar:nth-child(5) { animation-delay: 0.0s; }
+
+        /* Gizli ses oynatıcı */
+        #remote-audio {
+            display: none;
+        }
+    </style>
+</head>
+<body class="text-slate-100 flex flex-col items-center justify-center p-4 sm:p-6 antialiased selection:bg-emerald-500/30 relative">
+
+    <!-- Modern Aurora & Grid Arka Plan Katmanı -->
+    <div class="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
+        <div class="bg-grid absolute inset-0"></div>
+        <div class="animate-orb absolute -top-28 -left-24 w-96 h-96 rounded-full bg-red-600/20 blur-[110px]"></div>
+        <div class="animate-orb-delayed absolute -bottom-28 -right-24 w-[28rem] h-[28rem] rounded-full bg-amber-900/25 blur-[120px]"></div>
+        <div class="animate-orb absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 rounded-full bg-red-700/15 blur-[120px]"></div>
+    </div>
+
+    <!-- Bildirim / Toast Mesaj Kutusu (alert yerine) -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-full max-w-sm px-4 pointer-events-none flex flex-col gap-2"></div>
+
+    <!-- Ana Uygulama Kartı (Nostaljik Radyo Kasası) -->
+    <main class="w-full max-w-md retro-radio-body rounded-[2rem] p-6 sm:p-7 flex flex-col gap-5 relative overflow-hidden">
+        
+        <!-- Üst Hoparlör Izgarası ve Radyo Plakası -->
+        <div class="retro-grille rounded-2xl p-4 border border-amber-900/60 shadow-inner flex flex-col items-center gap-3">
+            <header class="w-full flex flex-col items-center justify-center gap-2 text-center">
+                <div class="flex items-center justify-center gap-2.5">
+                    <div class="w-9 h-9 rounded-full bg-gradient-to-br from-amber-500 to-amber-800 border-2 border-amber-300/60 flex items-center justify-center shadow-lg shadow-amber-900/50 shrink-0">
+                        <svg class="w-4 h-4 text-amber-100" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
+                        </svg>
+                    </div>
+                    <div class="flex flex-col items-start">
+                        <h1 class="text-lg font-extrabold tracking-wide text-amber-200 drop-shadow leading-tight">Zurnaradyo.com</h1>
+                        <p class="text-[11px] font-medium text-amber-400/80 tracking-wider leading-tight">Konuk Hattı</p>
+                    </div>
+                </div>
+
+                <!-- Canlı Durum Lambası -->
+                <div id="status-badge" class="flex items-center gap-2 px-3 py-1 rounded-full bg-black/50 border border-amber-700/60 text-xs font-medium text-amber-100 transition-colors duration-300">
+                    <span id="status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                    <span id="status-text">Hazırlanıyor...</span>
+                </div>
+            </header>
+
+            <!-- Yayıncı Erişim Kontrolü (Harekete Geçirme / Onay Modu) -->
+            <div class="w-full flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-black/45 border border-amber-800/50 text-xs">
+                <div class="flex flex-col text-left">
+                    <span class="font-semibold text-amber-200">Onaylı Konuk Girişi</span>
+                    <span class="text-[10px] text-amber-300/65">Açıkken konuklar DJ onayından sonra yayına girer</span>
+                </div>
+                <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                    <input type="checkbox" id="approval-mode-toggle" checked class="sr-only peer">
+                    <div class="w-9 h-5 bg-amber-950 border border-amber-700/70 rounded-full peer peer-checked:bg-amber-500 transition-colors relative after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-3.5 after:h-3.5 after:rounded-full after:bg-amber-100 after:transition-transform peer-checked:after:translate-x-4"></div>
+                </label>
+            </div>
+        </div>
+
+        <!-- Bekleyen Konuk Onay Kutusu (Harekete Geçirme Kuyruğu) -->
+        <div id="pending-requests-box" class="hidden flex-col gap-2 bg-amber-950/60 border border-amber-600/60 rounded-2xl p-3">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-amber-300">Yayına Girmek İsteyen Konuklar</span>
+            <div id="pending-requests-list" class="flex flex-col gap-2"></div>
+        </div>
+
+        <!-- BÖLÜM 1: BEKLEME VE ARAMA EKRANI -->
+        <section id="lobby-view" class="flex flex-col gap-4 transition-all duration-300">
+            
+            <!-- Kendi ID Kartım (Kehribar Frekans Göstergesi — Sadece Yayıncı Paylaşabilir) -->
+            <div id="host-share-card" class="retro-dial rounded-2xl p-4 flex flex-col gap-2.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-semibold uppercase tracking-[0.2em] text-amber-400/90">Senin Frekans Kodun</span>
+                    <button id="copy-link-btn" class="text-xs font-medium text-amber-300 hover:text-amber-200 transition-colors flex items-center gap-1 cursor-pointer">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 011.242 7.244l-4.5 4.5a4.5 4.5 0 01-6.364-6.364l1.757-1.757m13.35-.622l1.757-1.757a4.5 4.5 0 00-6.364-6.364l-4.5 4.5a4.5 4.5 0 001.242 7.244" />
+                        </svg>
+                        Linki Kopyala
+                    </button>
+                </div>
+
+                <div class="flex items-center justify-between gap-3">
+                    <div id="my-id-display" class="text-2xl sm:text-3xl font-extrabold tracking-[0.22em] text-amber-300 font-mono select-all drop-shadow-[0_0_8px_rgba(251,191,36,0.45)]">
+                        ------
+                    </div>
+                    <button id="copy-id-btn" class="px-4 py-2 rounded-xl bg-amber-900/70 hover:bg-amber-800/80 active:scale-95 text-amber-100 text-xs font-bold uppercase tracking-wider border border-amber-600/70 transition-all flex items-center gap-1.5 shrink-0 cursor-pointer">
+                        <svg id="copy-icon" class="w-3.5 h-3.5 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0013.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 01-.75.75H9a.75.75 0 01-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 01-2.25 2.25H6.75A2.25 2.25 0 014.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 011.927-.184" />
+                        </svg>
+                        <span id="copy-btn-text">Kopyala</span>
+                    </button>
+                </div>
+                <p class="text-[11px] text-amber-200/60">Bu frekans kodunu arkadaşına gönder veya aşağıdaki kadrandan bağlan.</p>
+            </div>
+
+            <!-- Konuk Davet Bilgilendirmesi (Davet linkiyle gelen konuklarda görünür) -->
+            <div id="guest-invite-notice" class="hidden retro-dial rounded-2xl p-3.5 text-center border border-amber-700/60">
+                <p class="text-xs font-semibold text-amber-200">Davetli Konuk Modu</p>
+                <p class="text-[11px] text-amber-300/70 mt-0.5">Yeni konuk davet etme yetkisi yalnızca yayıncıdadır. Adını yazıp yayına bağlanabilirsin.</p>
+            </div>
+
+            <!-- Arkadaşı Arama Formu (Nostaljik Radyo Kadranı) -->
+            <div class="retro-dial rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
+                <!-- İsim Girişi -->
+                <div class="flex flex-col gap-1.5">
+                    <label for="display-name-input" class="text-[11px] font-semibold uppercase tracking-widest text-amber-400/90 flex items-center gap-1.5 pl-1">
+                        <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+                        </svg>
+                        Senin Adın (Konuklar Görecek)
+                    </label>
+                    <input 
+                        type="text" 
+                        id="display-name-input" 
+                        placeholder="Örn: Muharrem" 
+                        maxlength="18"
+                        autocomplete="off"
+                        class="w-full px-4 py-3 rounded-xl bg-black/50 border border-amber-700/70 focus:border-amber-400 focus:ring-4 focus:ring-amber-500/20 text-amber-100 text-center text-base font-semibold placeholder:text-amber-200/30 placeholder:font-normal outline-none transition-all duration-200"
+                    >
+                </div>
+
+                <!-- Nostaljik Bakır / Kehribar Bağlan Butonu -->
+                <button id="call-btn" class="w-full py-3.5 mt-1 rounded-xl bg-gradient-to-b from-amber-500 to-amber-700 hover:from-amber-400 hover:to-amber-600 active:scale-[0.98] text-amber-950 font-extrabold text-sm uppercase tracking-widest border border-amber-300/70 shadow-lg shadow-black/50 transition-all duration-200 flex items-center justify-center gap-2.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 002.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 01-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 00-1.091-.852H4.5A2.25 2.25 0 002.25 4.5v2.25z" />
+                    </svg>
+                    <span>Yayına Bağlan</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- BÖLÜM 2: AKTİF GÖRÜŞME EKRANI -->
+        <section id="call-view" class="hidden flex-col items-center gap-6 py-2 transition-all duration-300">
+            
+            <!-- Canlı Ses Dalgası / Görselleştirici -->
+            <div class="relative flex items-center justify-center w-36 h-36">
+                <!-- Dış nabız halkası -->
+                <div id="pulse-ring" class="absolute inset-0 rounded-full bg-emerald-500/20 animate-ping"></div>
+                <div class="absolute inset-2 rounded-full bg-emerald-500/10 border border-emerald-500/30"></div>
+                
+                <!-- İç Ses Dalgaları -->
+                <div id="wave-container" class="relative z-10 flex items-center justify-center gap-1.5 h-12">
+                    <span class="wave-bar w-2 h-8 bg-emerald-400 rounded-full animate-wave"></span>
+                    <span class="wave-bar w-2 h-12 bg-emerald-300 rounded-full animate-wave"></span>
+                    <span class="wave-bar w-2 h-10 bg-teal-300 rounded-full animate-wave"></span>
+                    <span class="wave-bar w-2 h-12 bg-emerald-300 rounded-full animate-wave"></span>
+                    <span class="wave-bar w-2 h-8 bg-emerald-400 rounded-full animate-wave"></span>
+                </div>
+            </div>
+
+            <!-- Karşı Taraf ve Süre Bilgisi -->
+            <div class="text-center flex flex-col gap-1">
+                <h2 id="call-status-title" class="text-xl font-bold text-white">Stüdyo Yayını Aktif</h2>
+                <p id="remote-peer-label" class="text-sm font-mono text-emerald-400 tracking-wider">Bağlı konuk: 0</p>
+                <div id="call-timer" class="mt-2 inline-flex items-center justify-center px-4 py-1 rounded-full bg-slate-950/70 border border-slate-800 text-lg font-mono font-bold text-slate-200 tracking-widest">
+                    00:00
+                </div>
+            </div>
+
+            <!-- Bağlı Konuklar Listesi (3+ Kişi) -->
+            <div class="w-full flex flex-col gap-2">
+                <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Bağlı Konuklar</span>
+                <div id="participants-list" class="flex flex-col gap-2 w-full"></div>
+            </div>
+
+            <!-- Yapay Zeka İsim & Karşılama Bilgi Kartı -->
+            <div id="ai-name-card" class="hidden w-full retro-dial rounded-2xl p-3.5 border border-amber-600/60 flex-col gap-1.5 text-left">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                        <svg class="w-3.5 h-3.5 text-amber-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
+                        </svg>
+                        Yapay Zeka Konuk Bilgisi
+                    </span>
+                    <span id="ai-name-badge" class="text-[10px] font-mono text-amber-200/80 bg-black/50 px-2 py-0.5 rounded-full border border-amber-700/50"></span>
+                </div>
+                <p id="ai-name-text" class="text-xs text-amber-100/90 leading-relaxed"></p>
+            </div>
+
+            <!-- Görüşme Kontrol Butonları -->
+            <div class="w-full grid grid-cols-2 gap-3 pt-2">
+                <!-- Mikrofonu Kapat / Aç -->
+                <button id="mute-btn" class="py-4 px-3 rounded-2xl bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-700 text-white font-semibold text-sm transition-all flex flex-col items-center justify-center gap-2 cursor-pointer">
+                    <svg id="mic-on-icon" class="w-6 h-6 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
+                    </svg>
+                    <svg id="mic-off-icon" class="w-6 h-6 text-amber-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 12c0-1.232-.046-2.453-.138-3.662a4.006 4.006 0 00-3.7-3.7 48.678 48.678 0 00-7.324 0 4.006 4.006 0 00-3.7 3.7c-.017.22-.032.441-.046.662M19.5 12l3-3m-3 3l-3-3m-12 3c0 1.232.046 2.453.138 3.662a4.006 4.006 0 003.7 3.7 48.656 48.656 0 007.324 0 4.006 4.006 0 003.7-3.7c.017-.22.032-.441.046-.662M4.5 12l3 3m-3-3l-3 3" />
+                    </svg>
+                    <span id="mute-btn-text">Mikrofonu Kapat</span>
+                </button>
+
+                <!-- Görüşmeyi Bitir -->
+                <button id="end-call-btn" class="py-4 px-3 rounded-2xl bg-rose-600 hover:bg-rose-500 active:scale-95 text-white font-semibold text-sm shadow-lg shadow-rose-600/25 transition-all flex flex-col items-center justify-center gap-2 cursor-pointer">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 3.75L18 6m0 0l2.25 2.25M18 6l2.25-2.25M18 6l-2.25 2.25m1.5 13.5c-8.284 0-15-6.716-15-15V4.5A2.25 2.25 0 014.5 2.25h1.372c.516 0 .966.351 1.091.852l1.106 4.423c.11.44-.054.902-.417 1.173l-1.293.97a1.062 1.062 0 00-.38 1.21 12.035 12.035 0 007.143 7.143c.441.162.928-.004 1.21-.38l.97-1.293a1.125 1.125 0 011.173-.417l4.423 1.106c.5.125.852.575.852 1.091V19.5a2.25 2.25 0 01-2.25 2.25h-2.25z" />
+                    </svg>
+                    <span>Görüşmeyi Bitir</span>
+                </button>
+            </div>
+
+            <!-- Yayıncı Paneli: Ses Çıkışı (VB-Cable) ve Konuk Sesi Kontrolü -->
+            <div class="w-full bg-slate-950/60 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3 mt-1">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-medium uppercase tracking-wider text-slate-400">Ses Çıkışı (VB-Cable / Hoparlör)</span>
+                    <button id="refresh-devices-btn" class="text-[11px] text-emerald-400 hover:text-emerald-300 transition-colors cursor-pointer">Yenile</button>
+                </div>
+                <select id="audio-output-select" class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 text-xs outline-none focus:border-emerald-500 transition-colors">
+                    <option value="">Varsayılan Çıkış</option>
+                </select>
+
+                <!-- Konuk Sesi Seviyesi -->
+                <div class="flex items-center gap-3 pt-1">
+                    <span class="text-xs text-slate-400 shrink-0">Ana Ses:</span>
+                    <input type="range" id="remote-volume-slider" min="0" max="1" step="0.05" value="1" class="w-full accent-emerald-500 cursor-pointer">
+                    <span id="remote-volume-label" class="text-xs font-mono text-emerald-400 w-9 text-right">100%</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Alt Bilgi -->
+        <footer class="text-center pt-1 flex flex-col items-center gap-1.5">
+            <p class="text-[11px] text-slate-500">
+                Sesler sunucuya kaydedilmez, doğrudan cihazlar arasında iletilir.
+            </p>
+            <span class="font-signature text-xl text-amber-300/80 tracking-wide drop-shadow-[0_1px_6px_rgba(251,191,36,0.3)] select-none">
+                by Opifex
+            </span>
+        </footer>
+    </main>
+
+    <!-- Karşı tarafın seslerini tutan gizli kapsayıcı -->
+    <div id="remote-audios-container" class="hidden"></div>
+    <audio id="remote-audio" autoplay playsinline></audio>
+
+    <script>
+        // --- Uygulama Sabitleri ve Durum Değişkenleri ---
+        const MAX_GUESTS = 3;
+        let peer = null;
+        let localStream = null;
+        let currentCall = null;
+        let myGeneratedId = '';
+        let isMuted = false;
+        let isDemoMode = false;
+        let timerInterval = null;
+        let callSeconds = 0;
+        let selectedSinkId = '';
+        let masterVolume = 1;
+        const activePeers = new Map();
+        const dataConnections = new Map();
+        let roomRoster = [];
+        let isGuestMode = false;
+        const pendingRequests = new Map();
+        let targetHostId = '';
+        const aiNameCache = new Map();
+
+        // --- Yardımcı Fonksiyonlar ---
+        function generateShortId(length = 6) {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let id = '';
+            for (let i = 0; i < length; i++) {
+                id += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return id;
+        }
+
+        function getMyDisplayName() {
+            const val = displayNameInput ? displayNameInput.value.trim() : '';
+            return val || (isGuestMode ? 'Konuk' : 'Yayıncı');
+        }
+
+        function showToast(message, type = 'info') {
+            if (!toastContainer) return;
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-950/90 border-emerald-500/60 text-emerald-100',
+                error: 'bg-rose-950/90 border-rose-500/60 text-rose-100',
+                warning: 'bg-amber-950/90 border-amber-500/60 text-amber-100',
+                info: 'bg-slate-900/90 border-slate-600/60 text-slate-100'
+            };
+            toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl border text-xs font-medium shadow-lg backdrop-blur-sm transition-all duration-300 ${colors[type] || colors.info}`;
+            toast.textContent = message;
+            toastContainer.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-8px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function updateStatus(text, state = 'waiting') {
+            if (statusText) statusText.textContent = text;
+            if (!statusDot) return;
+            const dotColors = {
+                waiting: 'bg-amber-400 animate-pulse',
+                ready: 'bg-emerald-400',
+                calling: 'bg-sky-400 animate-ping',
+                connected: 'bg-emerald-400 animate-pulse',
+                error: 'bg-rose-500'
+            };
+            statusDot.className = `w-2 h-2 rounded-full ${dotColors[state] || dotColors.waiting}`;
+        }
+
+        // --- DOM Element Referansları ---
+        const toastContainer = document.getElementById('toast-container');
+        const statusDot = document.getElementById('status-dot');
+        const statusText = document.getElementById('status-text');
+        const approvalModeToggle = document.getElementById('approval-mode-toggle');
+        const pendingRequestsBox = document.getElementById('pending-requests-box');
+        const pendingRequestsList = document.getElementById('pending-requests-list');
+        const lobbyView = document.getElementById('lobby-view');
+        const callView = document.getElementById('call-view');
+        const hostShareCard = document.getElementById('host-share-card');
+        const guestInviteNotice = document.getElementById('guest-invite-notice');
+        const myIdDisplay = document.getElementById('my-id-display');
+        const copyIdBtn = document.getElementById('copy-id-btn');
+        const copyBtnText = document.getElementById('copy-btn-text');
+        const copyLinkBtn = document.getElementById('copy-link-btn');
+        const displayNameInput = document.getElementById('display-name-input');
+        const callBtn = document.getElementById('call-btn');
+        const callStatusTitle = document.getElementById('call-status-title');
+        const remotePeerLabel = document.getElementById('remote-peer-label');
+        const callTimer = document.getElementById('call-timer');
+        const participantsList = document.getElementById('participants-list');
+        const aiNameCard = document.getElementById('ai-name-card');
+        const aiNameBadge = document.getElementById('ai-name-badge');
+        const aiNameText = document.getElementById('ai-name-text');
+        const muteBtn = document.getElementById('mute-btn');
+        const micOnIcon = document.getElementById('mic-on-icon');
+        const micOffIcon = document.getElementById('mic-off-icon');
+        const muteBtnText = document.getElementById('mute-btn-text');
+        const endCallBtn = document.getElementById('end-call-btn');
+        const audioOutputSelect = document.getElementById('audio-output-select');
+        const refreshDevicesBtn = document.getElementById('refresh-devices-btn');
+        const remoteVolumeSlider = document.getElementById('remote-volume-slider');
+        const remoteVolumeLabel = document.getElementById('remote-volume-label');
+        const remoteAudiosContainer = document.getElementById('remote-audios-container');
+        const remoteAudio = document.getElementById('remote-audio');
+
+        /**
+         * Onay bekleyen konukları arayüzde listeler.
+         */
+        function renderPendingRequests() {
+            if (!pendingRequestsBox || !pendingRequestsList) return;
+            pendingRequestsList.innerHTML = '';
+            if (pendingRequests.size === 0) {
+                pendingRequestsBox.classList.add('hidden');
+                pendingRequestsBox.classList.remove('flex');
+                return;
+            }
+            pendingRequestsBox.classList.remove('hidden');
+            pendingRequestsBox.classList.add('flex');
+
+            pendingRequests.forEach((req, peerId) => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between gap-2 bg-black/50 border border-amber-800/60 rounded-xl px-3 py-2';
+
+                const nameEl = document.createElement('span');
+                nameEl.className = 'text-xs font-semibold text-amber-100 truncate';
+                nameEl.textContent = req.name;
+
+                const actions = document.createElement('div');
+                actions.className = 'flex items-center gap-1.5 shrink-0';
+
+                const acceptBtn = document.createElement('button');
+                acceptBtn.className = 'px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold cursor-pointer';
+                acceptBtn.textContent = 'Yayına Al';
+                acceptBtn.addEventListener('click', async () => {
+                    pendingRequests.delete(peerId);
+                    renderPendingRequests();
+                    await acceptIncomingCall(req.call, req.name);
+                });
+
+                const rejectBtn = document.createElement('button');
+                rejectBtn.className = 'px-2.5 py-1 rounded-lg bg-rose-700 hover:bg-rose-600 text-white text-[11px] font-bold cursor-pointer';
+                rejectBtn.textContent = 'Reddet';
+                rejectBtn.addEventListener('click', () => {
+                    const conn = dataConnections.get(peerId);
+                    if (conn && conn.open) {
+                        try { conn.send({ type: 'call-rejected', reason: 'Yayıncı çağrınızı reddetti.' }); } catch (e) {}
+                    }
+                    try { req.call.close(); } catch (e) {}
+                    pendingRequests.delete(peerId);
+                    renderPendingRequests();
+                    showToast(`${req.name} reddedildi.`, 'info');
+                });
+
+                actions.appendChild(acceptBtn);
+                actions.appendChild(rejectBtn);
+                row.appendChild(nameEl);
+                row.appendChild(actions);
+                pendingRequestsList.appendChild(row);
+            });
+        }
+
+        /**
+         * Gelen konuk çağrısını yayına alır.
+         */
+        async function acceptIncomingCall(incomingCall, guestName) {
+            if (activePeers.size >= MAX_GUESTS) {
+                incomingCall.close();
+                showToast(`Oda dolu (Maks. ${MAX_GUESTS} konuk).`, 'warning');
+                return;
+            }
+            updateStatus('Bağlanıyor...', 'calling');
+            const stream = await getMicrophoneStream();
+            if (!stream) {
+                incomingCall.close();
+                updateStatus('Bağlantı bekleniyor...', 'ready');
+                return;
+            }
+            showCallUI(true, guestName, 'Stüdyo Yayını Aktif');
+            incomingCall.answer(stream);
+            setupCallEvents(incomingCall, guestName);
+            showToast(`${guestName} yayına bağlandı!`, 'success');
+            fetchAiNameInfo(guestName);
+        }
+
+        /**
+         * Gemini API kullanarak bağlanan konuğun ismi veya rumuzu hakkında
+         * 1- Gerçek bilgi, 2- Komik yorum, 3- İstatistiki bilgi getirir.
+         */
+        async function fetchAiNameInfo(rawName) {
+            if (!aiNameCard || !aiNameBadge || !aiNameText) return;
+            const cleanName = String(rawName || '')
+                .replace(/\s*\([^)]*\)\s*/g, '')
+                .trim();
+            if (!cleanName || cleanName.length < 2) return;
+
+            aiNameCard.classList.remove('hidden');
+            aiNameCard.classList.add('flex');
+            aiNameBadge.textContent = cleanName;
+
+            if (aiNameCache.has(cleanName.toLowerCase())) {
+                aiNameText.innerHTML = aiNameCache.get(cleanName.toLowerCase());
+                return;
+            }
+
+            aiNameText.textContent = 'Yapay zeka isim/rumuz bilgisini hazırlıyor...';
+
+            try {
+                let response;
+                for (let attempt = 0; attempt < 3; attempt++) {
+                    response = await fetch('/.netlify/functions/name-info', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ name: cleanName })
+                    });
+                    if (response.ok) break;
+                    await new Promise(res => setTimeout(res, Math.pow(2, attempt) * 1000));
+                }
+
+                if (!response || !response.ok) {
+                    aiNameText.textContent = `Hoş geldin ${cleanName}! Stüdyomuza katıldığın için teşekkürler.`;
+                    return;
+                }
+
+                const result = await response.json();
+                const rawText = result?.text?.trim();
+                if (rawText) {
+                    const safeHtml = rawText
+                        .replace(/&/g, '&amp;')
+                        .replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;')
+                        .replace(/\*\*(.*?)\*\*/g, '<strong class="text-amber-300">$1</strong>')
+                        .replace(/\n/g, '<br>');
+                    aiNameCache.set(cleanName.toLowerCase(), safeHtml);
+                    aiNameText.innerHTML = safeHtml;
+                } else {
+                    aiNameText.textContent = `Hoş geldin ${cleanName}! Yayına renk kattın.`;
+                }
+            } catch (e) {
+                aiNameText.textContent = `Hoş geldin ${cleanName}! Stüdyomuza katıldığın için teşekkürler.`;
+            }
+        }
+
+        function copyToClipboard(text, successMsg) {
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                showToast(successMsg, 'success');
+            } catch (e) {
+                showToast('Kopyalama başarısız oldu.', 'error');
+            }
+        }
+
+        function showCallUI(inCall, peerLabel = '', title = 'Stüdyo Yayını Aktif') {
+            if (inCall) {
+                lobbyView.classList.add('hidden');
+                callView.classList.remove('hidden');
+                callView.classList.add('flex');
+                callStatusTitle.textContent = title;
+                remotePeerLabel.textContent = peerLabel ? `Hedef: ${peerLabel}` : `Bağlı konuk: ${activePeers.size}`;
+            } else {
+                callView.classList.add('hidden');
+                callView.classList.remove('flex');
+                lobbyView.classList.remove('hidden');
+            }
+        }
+
+        function startTimer() {
+            stopTimer();
+            callSeconds = 0;
+            callTimer.textContent = '00:00';
+            timerInterval = setInterval(() => {
+                callSeconds++;
+                const mins = String(Math.floor(callSeconds / 60)).padStart(2, '0');
+                const secs = String(callSeconds % 60).padStart(2, '0');
+                callTimer.textContent = `${mins}:${secs}`;
+            }, 1000);
+        }
+
+        function stopTimer() {
+            if (timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+            }
+        }
+
+        function updateMuteUI() {
+            if (isMuted) {
+                micOnIcon.classList.add('hidden');
+                micOffIcon.classList.remove('hidden');
+                muteBtnText.textContent = 'Mikrofonu Aç';
+            } else {
+                micOnIcon.classList.remove('hidden');
+                micOffIcon.classList.add('hidden');
+                muteBtnText.textContent = 'Mikrofonu Kapat';
+            }
+        }
+
+        async function getMicrophoneStream() {
+            if (localStream) return localStream;
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showToast('Tarayıcı mikrofon erişimini desteklemiyor.', 'error');
+                return null;
+            }
+            try {
+                localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+                return localStream;
+            } catch (err) {
+                showToast('Mikrofon izni verilmedi veya cihaz bulunamadı.', 'error');
+                return null;
+            }
+        }
+
+        async function loadAudioOutputs() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices || !audioOutputSelect) return;
+            try {
+                const devices = await navigator.mediaDevices.enumerateDevices();
+                const outputs = devices.filter(d => d.kind === 'audiooutput');
+                const currentVal = audioOutputSelect.value;
+                audioOutputSelect.innerHTML = '<option value="">Varsayılan Çıkış</option>';
+                outputs.forEach((dev, idx) => {
+                    const opt = document.createElement('option');
+                    opt.value = dev.deviceId;
+                    opt.textContent = dev.label || `Çıkış Cihazı ${idx + 1}`;
+                    audioOutputSelect.appendChild(opt);
+                });
+                if (currentVal) audioOutputSelect.value = currentVal;
+            } catch (e) {}
+        }
+
+        function checkUrlParams() {
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const idParam = params.get('id');
+                if (idParam) {
+                    targetHostId = idParam.trim().toUpperCase();
+                    if (hostShareCard) hostShareCard.classList.add('hidden');
+                    if (guestInviteNotice) guestInviteNotice.classList.remove('hidden');
+                    if (approvalModeToggle && approvalModeToggle.closest('div.w-full.flex.items-center.justify-between')) {
+                        approvalModeToggle.closest('div.w-full.flex.items-center.justify-between').classList.add('hidden');
+                    }
+                }
+            } catch (e) {}
+        }
+
+        function broadcastRoster() {
+            const roster = [
+                { id: myGeneratedId, name: `${getMyDisplayName()} (Yayıncı)` },
+                ...Array.from(activePeers.values()).map(p => ({ id: p.id, name: p.name }))
+            ];
+            dataConnections.forEach((conn) => {
+                if (conn && conn.open) {
+                    try { conn.send({ type: 'room-roster', roster }); } catch (e) {}
+                }
+            });
+        }
+
+        function renderParticipants() {
+            if (!participantsList) return;
+            participantsList.innerHTML = '';
+
+            if (isGuestMode && roomRoster.length > 0) {
+                roomRoster.forEach((entry) => {
+                    const row = document.createElement('div');
+                    row.className = 'flex items-center justify-between px-3 py-2 rounded-xl bg-slate-900/80 border border-slate-800 text-xs text-slate-200';
+                    row.textContent = entry.name;
+                    participantsList.appendChild(row);
+                });
+                remotePeerLabel.textContent = `Odadaki kişi: ${roomRoster.length}`;
+                return;
+            }
+
+            activePeers.forEach((peerInfo, peerId) => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-900/80 border border-slate-800 text-xs';
+
+                const nameEl = document.createElement('span');
+                nameEl.className = 'font-medium text-slate-100 truncate';
+                nameEl.textContent = peerInfo.name || peerId;
+
+                row.appendChild(nameEl);
+
+                // Konuk modunda diğer konukları susturma/çıkarma butonları gösterilmez
+                if (!isGuestMode) {
+                    const controls = document.createElement('div');
+                    controls.className = 'flex items-center gap-1.5 shrink-0';
+
+                    const mutePeerBtn = document.createElement('button');
+                    mutePeerBtn.className = 'px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] cursor-pointer';
+                    mutePeerBtn.textContent = peerInfo.muted ? 'Sesi Aç' : 'Sustur';
+                    mutePeerBtn.addEventListener('click', () => {
+                        peerInfo.muted = !peerInfo.muted;
+                        if (peerInfo.audioEl) {
+                            peerInfo.audioEl.muted = peerInfo.muted;
+                        }
+                        renderParticipants();
+                    });
+
+                    const kickBtn = document.createElement('button');
+                    kickBtn.className = 'px-2 py-1 rounded-lg bg-rose-900/70 hover:bg-rose-800 text-rose-100 text-[11px] cursor-pointer';
+                    kickBtn.textContent = 'Çıkar';
+                    kickBtn.addEventListener('click', () => {
+                        try { peerInfo.call.close(); } catch (e) {}
+                        if (peerInfo.audioEl) peerInfo.audioEl.remove();
+                        activePeers.delete(peerId);
+                        broadcastRoster();
+                        renderParticipants();
+                    });
+
+                    controls.appendChild(mutePeerBtn);
+                    controls.appendChild(kickBtn);
+                    row.appendChild(controls);
+                }
+
+                participantsList.appendChild(row);
+            });
+
+            remotePeerLabel.textContent = `Bağlı konuk: ${activePeers.size}`;
+        }
+
+        function setupCallEvents(call, peerName) {
+            currentCall = call;
+            const entry = {
+                id: call.peer,
+                name: peerName || call.peer,
+                call,
+                muted: false,
+                audioEl: null
+            };
+            activePeers.set(call.peer, entry);
+            renderParticipants();
+            broadcastRoster();
+
+            call.on('stream', (remoteStream) => {
+                const audioEl = document.createElement('audio');
+                audioEl.autoplay = true;
+                audioEl.playsInline = true;
+                audioEl.srcObject = remoteStream;
+                audioEl.volume = masterVolume;
+                if (selectedSinkId && typeof audioEl.setSinkId === 'function') {
+                    audioEl.setSinkId(selectedSinkId).catch(() => {});
+                }
+                remoteAudiosContainer.appendChild(audioEl);
+                entry.audioEl = audioEl;
+
+                updateStatus('Yayında', 'connected');
+                callStatusTitle.textContent = 'Stüdyo Yayını Aktif';
+                if (!timerInterval) startTimer();
+            });
+
+            call.on('close', () => {
+                if (entry.audioEl) entry.audioEl.remove();
+                activePeers.delete(call.peer);
+                broadcastRoster();
+                renderParticipants();
+                if (activePeers.size === 0) {
+                    endCurrentCall(false);
+                }
+            });
+
+            call.on('error', () => {
+                if (entry.audioEl) entry.audioEl.remove();
+                activePeers.delete(call.peer);
+                renderParticipants();
+            });
+        }
+
+        function endCurrentCall(notifyPeers = true) {
+            stopTimer();
+            if (notifyPeers) {
+                activePeers.forEach((p) => {
+                    try { p.call.close(); } catch (e) {}
+                    if (p.audioEl) p.audioEl.remove();
+                });
+            }
+            activePeers.clear();
+            roomRoster = [];
+            isGuestMode = false;
+            currentCall = null;
+            remoteAudiosContainer.innerHTML = '';
+
+            if (localStream) {
+                localStream.getTracks().forEach(t => t.stop());
+                localStream = null;
+            }
+            isMuted = false;
+            updateMuteUI();
+            if (aiNameCard) {
+                aiNameCard.classList.add('hidden');
+                aiNameCard.classList.remove('flex');
+            }
+            renderParticipants();
+            showCallUI(false);
+            updateStatus(isDemoMode ? 'Önizleme (Demo)' : 'Bağlantı bekleniyor...', 'ready');
+        }
+
+        /**
+         * PeerJS bağlantısını başlatır.
+         */
+        function initPeer() {
+            myGeneratedId = generateShortId();
+            updateStatus('Sunucuya bağlanılıyor...', 'waiting');
+
+            try {
+                peer = new Peer(myGeneratedId, {
+                    debug: 1,
+                    config: {
+                        iceServers: [
+                            { urls: 'stun:stun.l.google.com:19302' },
+                            { urls: 'stun:stun1.l.google.com:19302' }
+                        ]
+                    }
+                });
+
+                peer.on('open', (id) => {
+                    isDemoMode = false;
+                    myIdDisplay.textContent = id;
+                    callBtn.disabled = false;
+                    updateStatus('Bağlantı bekleniyor...', 'ready');
+                    showToast('Hazır! Kodunu paylaşabilir veya arama yapabilirsin.', 'success');
+                });
+
+                // Veri bağlantısı: Yayıncı kendi adını ve odadaki tüm isim listesini bağlanan konuklara gönderir
+                peer.on('connection', (conn) => {
+                    conn.on('open', () => {
+                        dataConnections.set(conn.peer, conn);
+                        conn.send({ type: 'host-info', name: getMyDisplayName() });
+                        broadcastRoster();
+                    });
+                    conn.on('close', () => {
+                        dataConnections.delete(conn.peer);
+                    });
+                });
+
+                // Gelen arama olduğunda (Onaylı mod açıksa DJ'in harekete geçmesini bekler)
+                peer.on('call', async (incomingCall) => {
+                    if (activePeers.size >= MAX_GUESTS) {
+                        incomingCall.close();
+                        showToast(`Oda dolu (Maks. ${MAX_GUESTS} konuk).`, 'warning');
+                        return;
+                    }
+
+                    const guestName = (incomingCall.metadata && incomingCall.metadata.name) || incomingCall.peer;
+                    const requiresApproval = approvalModeToggle ? approvalModeToggle.checked : true;
+
+                    if (requiresApproval) {
+                        pendingRequests.set(incomingCall.peer, { call: incomingCall, name: guestName });
+                        renderPendingRequests();
+                        showToast(`${guestName} yayına girmek için onay bekliyor.`, 'warning');
+                        return;
+                    }
+
+                    await acceptIncomingCall(incomingCall, guestName);
+                });
+
+                peer.on('error', (err) => {
+                    console.error('PeerJS Hatası:', err);
+                    if (err.type === 'peer-unavailable') {
+                        showToast('Bu kodla çevrimiçi kullanıcı bulunamadı.', 'error');
+                        endCurrentCall(false);
+                    } else if (err.type === 'unavailable-id') {
+                        peer.destroy();
+                        initPeer();
+                    } else if (err.type === 'network') {
+                        showToast('İnternet bağlantısı koptu.', 'error');
+                        updateStatus('Bağlantı hatası', 'error');
+                    } else if (err.type === 'server-error' || err.type === 'socket-error' || (err.message && err.message.includes('not allowed in Canvas'))) {
+                        enableDemoMode();
+                    } else {
+                        showToast('Bir hata oluştu: ' + err.type, 'error');
+                    }
+                });
+
+                peer.on('disconnected', () => {
+                    if (isDemoMode) return;
+                    updateStatus('Yeniden bağlanılıyor...', 'waiting');
+                    try { peer.reconnect(); } catch (e) {}
+                });
+
+            } catch (e) {
+                console.warn('WebSocket kısıtlaması algılandı, Demo Modu açılıyor:', e);
+                enableDemoMode();
+            }
+        }
+
+        /**
+         * Canvas önizleme ortamı WebSocket'i engellediğinde arayüzün
+         * test edilebilmesi için Demo Modunu devreye alır.
+         */
+        function enableDemoMode() {
+            isDemoMode = true;
+            if (peer) {
+                try { peer.destroy(); } catch (err) {}
+                peer = null;
+            }
+            myIdDisplay.textContent = myGeneratedId;
+            callBtn.disabled = false;
+            updateStatus('Önizleme (Demo)', 'ready');
+            showToast('Önizleme ortamında WebSocket kısıtlıdır. Gerçek görüşme için dosyayı yayınlayın.', 'warning');
+        }
+
+        /**
+         * Arkadaşı Arama İşlemi
+         */
+        async function startCall() {
+            const targetId = targetHostId;
+            if (!targetId) {
+                showToast('Bağlanmak için yayıncının davet linkini (?id=...) açmalısınız.', 'warning');
+                return;
+            }
+            if (targetId === myGeneratedId) {
+                showToast('Kendi kodunuzu arayamazsınız.', 'warning');
+                return;
+            }
+
+            // Canvas önizleme ortamındaysak simülasyon başlat
+            if (isDemoMode) {
+                updateStatus('Aranıyor (Demo)...', 'calling');
+                showCallUI(true, targetId, 'Bağlanılıyor (Demo)...');
+                setTimeout(() => {
+                    if (!callView.classList.contains('hidden')) {
+                        updateStatus('Bağlandı (Demo)', 'connected');
+                        callStatusTitle.textContent = 'Demo stüdyo aktif';
+                        activePeers.set('DEMO1', { id: 'DEMO1', name: 'Ahmet (Demo)', muted: false });
+                        activePeers.set('DEMO2', { id: 'DEMO2', name: 'Ayşe (Demo)', muted: false });
+                        renderParticipants();
+                        startTimer();
+                        fetchAiNameInfo(getMyDisplayName());
+                        showToast('Demo modunda ses iletilmez; gerçek kullanım için GitHub Pages/Netlify kullanın.', 'info');
+                    }
+                }, 1200);
+                return;
+            }
+
+            if (!peer || peer.destroyed) {
+                showToast('Sunucu bağlantısı henüz hazır değil.', 'warning');
+                return;
+            }
+
+            if (activePeers.size >= MAX_GUESTS) {
+                showToast(`En fazla ${MAX_GUESTS} konuk bağlanabilir.`, 'warning');
+                return;
+            }
+
+            const stream = await getMicrophoneStream();
+            if (!stream) return;
+
+            updateStatus('Aranıyor...', 'calling');
+            showCallUI(true, targetId, 'Aranıyor...');
+
+            const call = peer.call(targetId, stream, { metadata: { name: getMyDisplayName() } });
+            if (!call) {
+                showToast('Arama başlatılamadı.', 'error');
+                endCurrentCall(false);
+                return;
+            }
+            isGuestMode = true;
+            setupCallEvents(call, targetId);
+
+            // Yayıncının adını ve odadaki tüm katılımcı listesini öğrenmek için veri bağlantısı aç
+            const conn = peer.connect(targetId);
+            if (conn) {
+                conn.on('data', (data) => {
+                    if (data && data.type === 'host-info' && data.name) {
+                        const hostPeer = activePeers.get(targetId);
+                        if (hostPeer) {
+                            hostPeer.name = `${data.name} (Yayıncı)`;
+                            renderParticipants();
+                        }
+                    } else if (data && data.type === 'room-roster' && Array.isArray(data.roster)) {
+                        roomRoster = data.roster;
+                        renderParticipants();
+                    } else if (data && data.type === 'call-rejected') {
+                        showToast(data.reason || 'Yayıncı çağrınızı reddetti.', 'error');
+                        endCurrentCall(false);
+                    }
+                });
+            }
+        }
+
+        // Kendi ID'sini Kopyala
+        copyIdBtn.addEventListener('click', () => {
+            if (!myGeneratedId) return;
+            copyToClipboard(myGeneratedId, 'Bağlantı kodu kopyalandı!');
+            copyBtnText.textContent = 'Kopyalandı';
+            setTimeout(() => { copyBtnText.textContent = 'Kopyala'; }, 1500);
+        });
+
+        // Doğrudan Linki Kopyala (?id=...)
+        copyLinkBtn.addEventListener('click', () => {
+            if (!myGeneratedId) return;
+            const url = `${window.location.origin}${window.location.pathname}?id=${myGeneratedId}`;
+            copyToClipboard(url, 'Bağlantı linki kopyalandı!');
+        });
+
+        // Ara / Bağlan Butonu
+        callBtn.addEventListener('click', startCall);
+
+        // Mikrofonu Kapat / Aç
+        muteBtn.addEventListener('click', () => {
+            if (!localStream) return;
+            isMuted = !isMuted;
+            localStream.getAudioTracks().forEach(track => {
+                track.enabled = !isMuted;
+            });
+            updateMuteUI();
+            showToast(isMuted ? 'Mikrofon kapatıldı' : 'Mikrofon açıldı', 'info');
+        });
+
+        // Görüşmeyi Bitir
+        endCallBtn.addEventListener('click', () => {
+            endCurrentCall(true);
+            showToast('Görüşmeyi sonlandırdın.', 'info');
+        });
+
+        // Ses Çıkışı Değiştirme (VB-Cable Yönlendirme - Tüm konuklara uygular)
+        audioOutputSelect.addEventListener('change', async () => {
+            selectedSinkId = audioOutputSelect.value;
+            let applied = false;
+            if (typeof remoteAudio.setSinkId === 'function') {
+                try {
+                    await remoteAudio.setSinkId(selectedSinkId);
+                    applied = true;
+                } catch (err) {
+                    showToast('Ses çıkışı değiştirilemedi: ' + err.message, 'error');
+                }
+            }
+            activePeers.forEach((p) => {
+                if (p.audioEl && typeof p.audioEl.setSinkId === 'function') {
+                    p.audioEl.setSinkId(selectedSinkId).catch(() => {});
+                    applied = true;
+                }
+            });
+            if (applied) {
+                showToast('Tüm konukların ses çıkışı güncellendi!', 'success');
+            } else {
+                showToast('Bu tarayıcı çıkış seçmeyi desteklemiyor (Chrome/Edge kullanın).', 'warning');
+            }
+        });
+
+        // Cihaz Listesini Yenile
+        refreshDevicesBtn.addEventListener('click', () => {
+            loadAudioOutputs();
+            showToast('Cihaz listesi yenilendi.', 'info');
+        });
+
+        // Ana Ses Seviyesi (Tüm konuklar)
+        remoteVolumeSlider.addEventListener('input', () => {
+            masterVolume = parseFloat(remoteVolumeSlider.value);
+            remoteAudio.volume = masterVolume;
+            activePeers.forEach((p) => {
+                if (p.audioEl) p.audioEl.volume = masterVolume;
+            });
+            remoteVolumeLabel.textContent = `${Math.round(masterVolume * 100)}%`;
+        });
+
+        // Sayfa yüklendiğinde başlat
+        window.addEventListener('DOMContentLoaded', () => {
+            callBtn.disabled = true;
+            checkUrlParams();
+            loadAudioOutputs();
+            initPeer();
+        });
+    </script>
+</body>
+</html>
